@@ -1,0 +1,29 @@
+name: Build AutoCocol APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Extract, Test, and Build APK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          unzip -o AutoCocolHelper-AndroidStudio-Project.zip
+          cd AutoCocolHelper
+          keytool -genkeypair -v -keystore release-keystore.jks -alias autococol_release -keyalg RSA -keysize 2048 -validity 10000 -storepass autococol123 -keypass autococol123 -dname "CN=AutoCocol, OU=App, O=AutoCocol, L=Jakarta, S=DKI, C=ID"
+          printf "storeFile=release-keystore.jks\nstorePassword=autococol123\nkeyAlias=autococol_release\nkeyPassword=autococol123\n" > keystore.properties
+          gradle testReleaseUnitTest assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoCocolHelper-release-apk
+          path: AutoCocolHelper/app/build/outputs/apk/release/app-release.apk
